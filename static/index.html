@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rakshak UPI — Pause before you pay.</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="shield-badge" aria-hidden="true">🛡️</div>
+        <div>
+          <h1>DefendUPI</h1>
+          <p class="tagline">Pause before you pay • Gemini Multimodal Multi-Agent Inspector</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <div class="status-pill" id="healthStatus">
+          <span class="dot"></span>
+          <span>Checking API...</span>
+        </div>
+      </div>
+    </header>
+
+    <section class="api-key-bar hidden" id="apiKeyBar">
+      <div class="api-key-info">
+        <strong>Local Deterministic Mode Active</strong>
+        <span>Add <code>GEMINI_API_KEY</code> in <code>.env</code> or paste a session key here to run live Gemini 2.5 Flash multimodal agents:</span>
+      </div>
+      <div class="api-key-controls">
+        <input type="password" id="apiKeyInput" placeholder="Optional session GEMINI_API_KEY (never stored on disk)" autocomplete="off" />
+      </div>
+    </section>
+
+    <section class="presets-card">
+      <div class="section-label">DEMO SCENARIOS (1-CLICK FILL)</div>
+      <div class="preset-grid">
+        <button type="button" class="preset-btn preset-high" data-preset="refund_pin">
+          <span class="preset-badge high">HIGH</span>
+          <strong>Preset 1 — Fake Refund PIN Trap</strong>
+          <small>₹4,850 refund lure + ebill-refund.desk@okicici</small>
+        </button>
+        <button type="button" class="preset-btn preset-high" data-preset="kyc_phish">
+          <span class="preset-badge high">HIGH</span>
+          <strong>Preset 2 — Urgent KYC Block + Link</strong>
+          <small>2-hour account block + shortened phishing URL</small>
+        </button>
+        <button type="button" class="preset-btn preset-medium" data-preset="ambiguous_delivery">
+          <span class="preset-badge medium">MEDIUM</span>
+          <strong>Preset 3 — Ambiguous Parcel Fee</strong>
+          <small>Unverified courier handle + small ₹49 fee</small>
+        </button>
+        <button type="button" class="preset-btn preset-low" data-preset="local_store">
+          <span class="preset-badge low">LOW</span>
+          <strong>Preset 4 — Coherent Local Store</strong>
+          <small>Benign ₹340 kirana bill + aligned merchant VPA</small>
+        </button>
+      </div>
+    </section>
+
+    <main class="workspace">
+      <section class="panel input-panel">
+        <div class="panel-header">
+          <h2>Inspect Payment Request</h2>
+          <button type="button" class="ghost-btn" id="clearBtn">Clear All</button>
+        </div>
+
+        <form id="inspectForm">
+          <div class="field-group">
+            <label for="messageText">SMS / WhatsApp Message</label>
+            <textarea id="messageText" name="message_text" rows="5" placeholder="Paste the suspicious SMS, WhatsApp message, or upi://pay link here..."></textarea>
+          </div>
+
+          <div class="field-group">
+            <label for="upiId">UPI ID / VPA <span class="optional">(optional)</span></label>
+            <input type="text" id="upiId" name="upi_id" placeholder="e.g., ebill-refund.desk@okicici" autocomplete="off" />
+            <div class="vpa-hint" id="vpaHint">Live VPA syntax check runs as you type.</div>
+          </div>
+
+          <div class="field-group">
+            <label>Screenshot / QR Image <span class="optional">(optional, PNG/JPG/WEBP • drop or Ctrl+V paste)</span></label>
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="imageInput" name="image" accept="image/*" hidden />
+              <div class="dropzone-prompt" id="dropzonePrompt">
+                <span class="upload-icon">📷</span>
+                <p><strong>Click to upload</strong>, drag &amp; drop, or paste (Ctrl+V) a screenshot / QR</p>
+                <small>Max 10 MB • Analyzed visually by Gemini 2.5 Flash</small>
+              </div>
+              <div class="image-preview hidden" id="imagePreview">
+                <img id="previewImg" alt="Uploaded payment preview" />
+                <div class="preview-meta">
+                  <span id="previewName"></span>
+                  <button type="button" class="remove-img-btn" id="removeImgBtn">Remove</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="error-banner hidden" id="errorBanner"></div>
+
+          <button type="submit" class="primary-btn" id="submitBtn">
+            <span class="btn-label">UNDERSTAND → ASSESS → ADVISE</span>
+            <span class="spinner hidden" id="btnSpinner"></span>
+          </button>
+        </form>
+      </section>
+
+      <section class="panel output-panel">
+        <div class="pipeline-bar" id="pipelineBar">
+          <div class="stage-chip" data-stage="0">
+            <span class="stage-num">01</span>
+            <div><strong>CAPTURE</strong><small id="stageTime0">Telemetry</small></div>
+          </div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-chip" data-stage="1">
+            <span class="stage-num">02</span>
+            <div><strong>UNDERSTAND</strong><small id="stageTime1">extractor</small></div>
+          </div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-chip" data-stage="2">
+            <span class="stage-num">03</span>
+            <div><strong>CROSS-CHECK</strong><small id="stageTime2">intent ∥ verifier</small></div>
+          </div>
+          <div class="stage-arrow">→</div>
+          <div class="stage-chip" data-stage="3">
+            <span class="stage-num">04</span>
+            <div><strong>EXPLAIN</strong><small id="stageTime3">advisor</small></div>
+          </div>
+        </div>
+
+        <div class="empty-state" id="emptyState">
+          <div class="empty-icon">🔍</div>
+          <h3>Ready to inspect before you pay</h3>
+          <p>Select one of the 4 demo presets above or paste any SMS, UPI ID, or payment screenshot. Rakshak UPI runs real-time checks and 4 specialized agents in parallel.</p>
+        </div>
+
+        <div class="results hidden" id="resultsContainer">
+          <div class="verdict-card" id="verdictCard">
+            <div class="verdict-top">
+              <div class="verdict-badges">
+                <span class="risk-pill" id="riskPill">HIGH RISK</span>
+                <span class="action-pill" id="actionPill">REPORT_AND_BLOCK</span>
+              </div>
+              <div class="score-box">
+                <span class="score-num" id="riskScore">0</span><span class="score-max">/100</span>
+              </div>
+            </div>
+            <div class="score-track"><div class="score-fill" id="scoreFill"></div></div>
+            <h3 class="verdict-headline" id="verdictHeadline"></h3>
+            <p class="verdict-summary" id="verdictSummary"></p>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="section-label">LIVE EXTERNAL API &amp; DETERMINISTIC TELEMETRY</div>
+            <div class="telemetry-pills" id="telemetryPills"></div>
+          </div>
+
+          <div class="result-block">
+            <div class="section-label">GROUNDED EVIDENCE SIGNALS</div>
+            <div class="evidence-list" id="evidenceList"></div>
+          </div>
+
+          <div class="two-col">
+            <div class="result-block">
+              <div class="section-label">RECOMMENDED NEXT STEPS</div>
+              <ul class="steps-list" id="stepsList"></ul>
+            </div>
+            <div class="result-block cyber-card">
+              <div class="section-label">INDIA CYBER-SAFETY GUIDANCE</div>
+              <p id="cyberGuidance"></p>
+              <div class="helpline-row">
+                <span class="helpline-chip">📞 Helpline 1930</span>
+                <a href="https://cybercrime.gov.in" target="_blank" rel="noopener noreferrer" class="helpline-chip link">🌐 cybercrime.gov.in</a>
+              </div>
+              <p class="uncertainty-note" id="uncertaintyNote"></p>
+            </div>
+          </div>
+
+          <details class="trace-accordion" id="traceAccordion">
+            <summary>
+              <span>Inspectable AgentTrace</span>
+              <span class="trace-meta" id="traceMeta"></span>
+            </summary>
+            <div class="trace-body" id="traceBody"></div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
